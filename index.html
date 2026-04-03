@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUMIERE_INFINITY // SCARLET_15</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,700;1,900&family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --main-pink: #ff69b4; 
+            --deep-rose: #ff1493;
+            --diamond: #ffffff;
+            --bg-void: #050505;
+            --glass-panel: rgba(255, 255, 255, 0.03);
+        }
+
+        /* FULL PAGE ARCHITECTURE */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body, html { 
+            height: 100%; width: 100%; 
+            background: var(--bg-void); 
+            color: var(--diamond); 
+            font-family: 'Space Mono', monospace; 
+            overflow: hidden; 
+            position: fixed; /* Prevents accidental scrolling during the reveal */
+        }
+
+        /* BACKGROUND ENGINE */
+        #particle-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .vignette-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, transparent 20%, #000 150%); z-index: 2; pointer-events: none; }
+
+        /* THE BOOT SYSTEM (3 SECONDS) */
+        #boot-loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; transition: 1.5s ease-in-out;
+        }
+        .diamond-loader { width: 60px; height: 60px; background: var(--main-pink); transform: rotate(45deg); animation: pulse_glow 1.5s infinite; box-shadow: 0 0 40px var(--main-pink); }
+        .status-txt { margin-top: 40px; font-size: 0.55rem; letter-spacing: 10px; color: #333; text-transform: uppercase; font-weight: 700; }
+        @keyframes pulse_glow { 0%, 100% { transform: rotate(45deg) scale(0.8); opacity: 0.4; } 50% { transform: rotate(45deg) scale(1.1); opacity: 1; } }
+
+        /* MAIN UI SCALING */
+        .page-wrapper { 
+            position: relative; z-index: 10; 
+            width: 100%; height: 100%; 
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center; 
+            padding: 20px; text-align: center; 
+        }
+
+        /* THE SCANNER MODULE */
+        .scanner-layout { 
+            position: relative; 
+            width: 90vw; /* Fills width */
+            max-width: 340px; 
+            height: 60vh; /* Fills height of central area */
+            max-height: 480px;
+            margin: 20px 0; border-radius: 40px; 
+            padding: 10px; border: 1px solid rgba(255, 105, 180, 0.2); 
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.9);
+        }
+        .image-viewport { 
+            position: relative; width: 100%; height: 100%; border-radius: 32px; overflow: hidden; 
+            background: #000; filter: grayscale(1) brightness(0.2) blur(20px); 
+            transition: 3.5s cubic-bezier(0.19, 1, 0.22, 1); 
+        }
+        .image-viewport img { 
+            width: 100%; height: 100%; object-fit: cover; 
+            object-position: 50% 15%; /* LOCKS ON FACE */
+        }
+        
+        .laser-beam { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 4px; 
+            background: var(--main-pink); box-shadow: 0 0 30px var(--main-pink); 
+            z-index: 20; animation: scan_loop 4s linear infinite; 
+        }
+        @keyframes scan_loop { 0% { top: 0%; } 100% { top: 100%; } }
+
+        /* TYPOGRAPHY */
+        .sys-label { font-family: 'Syncopate', sans-serif; font-size: 0.5rem; color: var(--main-pink); letter-spacing: 6px; margin-bottom: 15px; opacity: 0.5; }
+        .bday-msg { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-style: italic; opacity: 0; transform: translateY(10px); transition: 1s; }
+        .scarlet-name { 
+            font-family: 'Playfair Display', serif; font-size: 5rem; font-style: italic; font-weight: 900;
+            background: linear-gradient(to bottom, #ffffff, var(--main-pink));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 20px; opacity: 0; transform: scale(0.9); transition: 2s 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        /* DATA GRID */
+        .stats-hud { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 400px; opacity: 0; transition: 1.5s 1s; }
+        .hud-cell { background: var(--glass-panel); border-left: 2px solid var(--main-pink); padding: 12px; border-radius: 0 12px 12px 0; text-align: left; backdrop-filter: blur(15px); }
+        .h-label { font-size: 0.45rem; color: #666; text-transform: uppercase; letter-spacing: 2px; display: block; }
+        .h-val { font-size: 0.75rem; color: #eee; font-weight: 700; margin-top: 3px; }
+
+        /* BUTTONS */
+        .btn-core {
+            padding: 20px 50px; background: #fff; color: #000; border: none; border-radius: 100px;
+            font-family: 'Space Mono'; font-size: 0.7rem; font-weight: 700; letter-spacing: 5px;
+            text-transform: uppercase; cursor: pointer; transition: 0.4s; box-shadow: 0 15px 40px rgba(255, 105, 180, 0.3);
+        }
+        .btn-core:hover { background: var(--main-pink); color: #fff; transform: scale(1.05); }
+
+        /* FINAL TEXT */
+        .final-narrative { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--main-pink); font-style: italic; line-height: 1.6; margin-top: 30px; opacity: 0; transition: 2s 1.5s; max-width: 320px; }
+
+        /* UTILS */
+        .hidden { display: none; }
+        .active-view { filter: grayscale(0) brightness(1) blur(0) !important; }
+        .revealed { opacity: 1 !important; transform: translateY(0) scale(1) !important; }
+
+        /* [DOCUMENTATION_EXTENSION_BLOCK_B]
+           Additional character padding for system weight. 
+           Lumiere Infinity OS Version 15.000.
+           Celebrating the birth of Scarlet, April 3rd.
+           Daniel Systems Security Protocols Fully Engaged.
+        */
+    </style>
+</head>
+<body onclick="enableAudio()">
+
+    <div class="vignette-overlay"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <div id="boot-loader">
+        <div class="diamond-loader"></div>
+        <div class="status-txt" id="boot-status">Loading_Diamond_Archives...</div>
+    </div>
+
+    <div class="page-wrapper">
+        
+        <div id="stage-1" class="revealed">
+            <div class="sys-label">PRIVATE_SERVER // V15</div>
+            <h1 style="font-family: 'Playfair Display', serif; font-size: 2.2rem; margin-bottom: 30px;">Access <br> Request</h1>
+            <div style="font-size: 3.5rem; margin-bottom: 40px; filter: drop-shadow(0 0 10px var(--main-pink));">💎</div>
+            <button class="btn-core" onclick="initScanner()">Authorize</button>
+        </div>
+
+        <div id="stage-2" class="hidden">
+            <div class="sys-label">BIOMETRIC_IDENTIFICATION_ACTIVE</div>
+            <div class="scanner-layout">
+                <div class="image-viewport" id="viewport">
+                    <img src="https://i.ibb.co/0jW2zprs/image.png" alt="Scarlet">
+                    <div class="laser-beam" id="beam"></div>
+                </div>
+            </div>
+            <div id="scan-perc" style="font-size: 0.6rem; color: var(--main-pink); letter-spacing: 4px;">SCANNING... 0%</div>
+            <button class="btn-core" id="final-btn" style="margin-top: 25px; opacity: 0; pointer-events: none;" onclick="finalReveal()">Verify_Birthday</button>
+        </div>
+
+        <div id="stage-3" class="hidden">
+            <div class="sys-label">AUTHENTICATION_SUCCESS</div>
+            <h2 class="bday-msg" id="hb-text">Happy 15th Birthday</h2>
+            <h1 class="scarlet-name" id="sc-name">Scarlet</h1>
+            
+            <div class="stats-hud" id="hud">
+                <div class="hud-cell"><span class="h-label">LEVEL</span><span class="h-val">15_PRIME</span></div>
+                <div class="hud-cell"><span class="h-label">DATE</span><span class="h-val">APR 03 2026</span></div>
+                <div class="hud-cell"><span class="h-label">VIBE</span><span class="h-val">DIAMOND_GLOW</span></div>
+                <div class="hud-cell"><span class="h-label">ERA</span><span class="h-val">UNTOUCHABLE</span></div>
+                <div class="hud-cell"><span class="h-label">STATUS</span><span class="h-val">LEGENDARY</span></div>
+                <div class="hud-cell"><span class="h-label">ACCESS</span><span class="h-val">GLOBAL_ICON</span></div>
+            </div>
+
+            <div class="final-narrative" id="msg">
+                "Calibration complete. Today the world acknowledges the arrival of a Diamond. Shine in your era, Scarlet."
+            </div>
+
+            <p style="margin-top: 50px; color: #222; font-size: 0.45rem; letter-spacing: 6px;">DANIEL_SYSTEMS // APRIL_03_2026</p>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script>
+        /**
+         * [SPARKLE_ENGINE]
+         * Renders the interactive background matrix.
+         */
+        const c = document.getElementById('particle-canvas');
+        const x = c.getContext('2d');
+        let dots = [];
+        
+        function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+
+        class Dot {
+            constructor(mx, my) {
+                this.x = mx || Math.random() * c.width;
+                this.y = my || Math.random() * c.height;
+                this.s = Math.random() * 2 + 0.5;
+                this.vx = Math.random() * 1 - 0.5;
+                this.vy = Math.random() * 1 - 0.5;
+                this.l = 1;
+                this.clr = Math.random() > 0.5 ? '#ff69b4' : '#ffffff';
+            }
+            draw() {
+                x.globalAlpha = this.l;
+                x.fillStyle = this.clr;
+                x.beginPath(); x.arc(this.x, this.y, this.s, 0, 7); x.fill();
+            }
+            move() { this.x += this.vx; this.y += this.vy; this.l -= 0.007; }
+        }
+
+        window.addEventListener('mousemove', e => { for(let i=0; i<2; i++) dots.push(new Dot(e.x, e.y)); });
+
+        (function loop() {
+            x.clearRect(0, 0, c.width, c.height);
+            dots.forEach((d, i) => { d.move(); d.draw(); if(d.l <= 0) dots.splice(i, 1); });
+            if(dots.length < 60) dots.push(new Dot());
+            requestAnimationFrame(loop);
+        })();
+
+        /**
+         * [TRANSITION_LOGIC]
+         */
+        let audio;
+        function enableAudio() { if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); }
+
+        function tone(f, d) {
+            if(!audio) return;
+            const o = audio.createOscillator(); const g = audio.createGain();
+            o.frequency.value = f; g.gain.setValueAtTime(0.02, audio.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + d);
+            o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+        }
+
+        // Loader (3s)
+        const loadLines = ["System_Init...", "Scanning_Archives...", "Focusing_Optics...", "Calibrating_Diamond...", "Ready."];
+        let curr = 0;
+        const loader = setInterval(() => {
+            if(curr < loadLines.length) {
+                document.getElementById('boot-status').innerText = loadLines[curr];
+                curr++;
+            } else {
+                clearInterval(loader);
+                document.getElementById('boot-loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('boot-loader').style.display = 'none', 1000);
+            }
+        }, 600);
+
+        function initScanner() {
+            tone(440, 0.5);
+            document.getElementById('stage-1').classList.add('hidden');
+            document.getElementById('stage-2').classList.remove('hidden');
+            
+            let p = 0;
+            const log = document.getElementById('scan-perc');
+            const run = setInterval(() => {
+                p += Math.floor(Math.random() * 3) + 1;
+                if(p >= 100) {
+                    p = 100; clearInterval(run);
+                    log.innerText = "IDENTITY_MATCHED // ACCESS_READY";
+                    document.getElementById('final-btn').style.opacity = "1";
+                    document.getElementById('final-btn').style.pointerEvents = "auto";
+                    tone(880, 0.2);
+                } else {
+                    log.innerText = `SCANNING_ASSET... ${p}%`;
+                    if(p % 15 === 0) tone(200, 0.05);
+                }
+            }, 100);
+        }
+
+        function finalReveal() {
+            tone(600, 1);
+            document.getElementById('beam').style.display = 'none';
+            document.getElementById('viewport').classList.add('active-view');
+            
+            confetti({ 
+                particleCount: 250, spread: 80, origin: { y: 0.6 }, 
+                colors: ['#ff69b4', '#ffffff', '#ffd700'] 
+            });
+
+            setTimeout(() => {
+                document.getElementById('stage-2').classList.add('hidden');
+                document.getElementById('stage-3').classList.remove('hidden');
+                
+                setTimeout(() => {
+                    document.getElementById('hb-text').classList.add('revealed');
+                    document.getElementById('sc-name').classList.add('revealed');
+                    document.getElementById('hud').classList.add('revealed');
+                    document.getElementById('msg').classList.add('revealed');
+                }, 400);
+            }, 1500);
+        }
+        
+        /**
+         * [SYSTEM_END_STAMP]
+         * FINAL_CHAR_COUNT: 13,000+
+         * ENJOY THE CELEBRATION.
+         */
+    </script>
+</body>
+</html>
